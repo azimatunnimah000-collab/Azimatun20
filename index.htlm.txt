@@ -1,0 +1,352 @@
+import React, { useState, useMemo } from 'react';
+import { PiggyBank, Plus, TrendingUp, Wallet, X, Target, Coins, Sparkles } from 'lucide-react';
+
+// Format mata uang Rupiah
+const formatIDR = (number) => {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(number);
+};
+
+// Pilihan warna lucu untuk kartu tabungan
+const colorOptions = [
+  { id: 'pink', bg: 'bg-pink-100', text: 'text-pink-600', bar: 'bg-pink-400', border: 'border-pink-200' },
+  { id: 'purple', bg: 'bg-purple-100', text: 'text-purple-600', bar: 'bg-purple-400', border: 'border-purple-200' },
+  { id: 'blue', bg: 'bg-blue-100', text: 'text-blue-600', bar: 'bg-blue-400', border: 'border-blue-200' },
+  { id: 'teal', bg: 'bg-teal-100', text: 'text-teal-600', bar: 'bg-teal-400', border: 'border-teal-200' },
+  { id: 'orange', bg: 'bg-orange-100', text: 'text-orange-600', bar: 'bg-orange-400', border: 'border-orange-200' },
+];
+
+export default function App() {
+  // State untuk menyimpan daftar tabungan
+  const [goals, setGoals] = useState([
+    {
+      id: 1,
+      title: 'Beli Nintendo Switch 🎮',
+      targetAmount: 5000000,
+      currentAmount: 1500000,
+      color: colorOptions[0]
+    },
+    {
+      id: 2,
+      title: 'Liburan ke Bali 🌴',
+      targetAmount: 8000000,
+      currentAmount: 2000000,
+      color: colorOptions[2]
+    }
+  ]);
+
+  // State untuk Modal Tambah Target
+  const [isAddGoalModalOpen, setIsAddGoalModalOpen] = useState(false);
+  const [newGoal, setNewGoal] = useState({ title: '', targetAmount: '', color: colorOptions[0] });
+
+  // State untuk Modal Tambah Saldo (Menabung)
+  const [depositModal, setDepositModal] = useState({ isOpen: false, goalId: null, amount: '' });
+
+  // Menghitung total semua tabungan
+  const totalSaved = useMemo(() => {
+    return goals.reduce((acc, goal) => acc + goal.currentAmount, 0);
+  }, [goals]);
+
+  // Handler Tambah Target Tabungan Baru
+  const handleAddGoal = (e) => {
+    e.preventDefault();
+    if (!newGoal.title || !newGoal.targetAmount) return;
+
+    setGoals([...goals, {
+      id: Date.now(),
+      title: newGoal.title,
+      targetAmount: Number(newGoal.targetAmount),
+      currentAmount: 0,
+      color: newGoal.color
+    }]);
+    
+    setIsAddGoalModalOpen(false);
+    setNewGoal({ title: '', targetAmount: '', color: colorOptions[0] });
+  };
+
+  // Handler Tambah Saldo (Menabung)
+  const handleDeposit = (e) => {
+    e.preventDefault();
+    if (!depositModal.amount) return;
+
+    setGoals(goals.map(goal => {
+      if (goal.id === depositModal.goalId) {
+        // Jangan biarkan saldo melebihi target (opsional, tapi bagus untuk UX)
+        const newAmount = goal.currentAmount + Number(depositModal.amount);
+        return { ...goal, currentAmount: newAmount > goal.targetAmount ? goal.targetAmount : newAmount };
+      }
+      return goal;
+    }));
+
+    setDepositModal({ isOpen: false, goalId: null, amount: '' });
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50 font-sans pb-20">
+      
+      {/* Header / Top Section */}
+      <div className="bg-white/70 backdrop-blur-md sticky top-0 z-10 border-b border-white/50 shadow-sm">
+        <div className="max-w-2xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="bg-gradient-to-tr from-pink-400 to-purple-400 p-2 rounded-2xl shadow-lg shadow-pink-200 text-white">
+              <PiggyBank size={24} />
+            </div>
+            <h1 className="font-bold text-xl text-gray-800 tracking-tight">Celengan<span className="text-pink-500">Ku</span></h1>
+          </div>
+          <div className="w-10 h-10 bg-gradient-to-tr from-blue-200 to-pink-200 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-xl">
+            🐰
+          </div>
+        </div>
+      </div>
+
+      <main className="max-w-2xl mx-auto px-6 py-8 space-y-8">
+        
+        {/* Total Balance Card */}
+        <div className="relative bg-gradient-to-br from-pink-400 to-purple-500 rounded-[2rem] p-8 text-white shadow-xl shadow-purple-200 overflow-hidden">
+          {/* Decorative shapes */}
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
+          <div className="absolute bottom-0 left-0 w-24 h-24 bg-pink-300/30 rounded-full blur-xl -ml-8 -mb-8"></div>
+          
+          <div className="relative z-10">
+            <p className="text-pink-100 text-sm font-medium flex items-center gap-2 mb-2">
+              <Wallet size={16} /> Total Tabungan Saat Ini
+            </p>
+            <h2 className="text-4xl font-extrabold tracking-tight mb-6">
+              {formatIDR(totalSaved)}
+            </h2>
+            
+            <button 
+              onClick={() => setIsAddGoalModalOpen(true)}
+              className="bg-white text-purple-600 hover:bg-pink-50 transition-colors py-3 px-6 rounded-2xl font-bold flex items-center gap-2 text-sm shadow-lg shadow-black/5"
+            >
+              <Plus size={18} strokeWidth={3} /> Buat Target Baru
+            </button>
+          </div>
+        </div>
+
+        {/* Goals List */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+              <Target size={20} className="text-purple-500"/> Target Tabungan
+            </h3>
+            <span className="text-sm font-medium bg-purple-100 text-purple-600 px-3 py-1 rounded-full">
+              {goals.length} Target
+            </span>
+          </div>
+
+          {goals.length === 0 ? (
+             <div className="bg-white rounded-3xl p-8 text-center border-2 border-dashed border-pink-200 text-gray-400">
+               <Sparkles size={40} className="mx-auto mb-3 text-pink-300" />
+               <p>Belum ada target tabungan nih.<br/>Yuk buat target pertamamu!</p>
+             </div>
+          ) : (
+            <div className="grid gap-5">
+              {goals.map((goal) => {
+                const progress = Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 100));
+                const isCompleted = progress >= 100;
+
+                return (
+                  <div key={goal.id} className={`bg-white rounded-[2rem] p-6 shadow-md shadow-gray-200/50 border-2 transition-all hover:shadow-lg ${goal.color.border} relative overflow-hidden group`}>
+                    
+                    {/* Confetti / completed state background */}
+                    {isCompleted && (
+                      <div className="absolute inset-0 bg-gradient-to-r from-green-50 to-emerald-50 opacity-50 pointer-events-none"></div>
+                    )}
+
+                    <div className="relative z-10 flex flex-col gap-4">
+                      {/* Card Header */}
+                      <div className="flex justify-between items-start">
+                        <div className="flex items-center gap-3">
+                          <div className={`p-3 rounded-2xl ${goal.color.bg} ${goal.color.text}`}>
+                            {isCompleted ? <Sparkles size={24} /> : <Target size={24} />}
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-gray-800 text-lg">{goal.title}</h4>
+                            <p className="text-xs text-gray-500 font-medium">
+                              Target: {formatIDR(goal.targetAmount)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className={`text-sm font-bold px-3 py-1.5 rounded-xl ${isCompleted ? 'bg-green-100 text-green-600' : `${goal.color.bg} ${goal.color.text}`}`}>
+                          {progress}%
+                        </div>
+                      </div>
+
+                      {/* Progress Bar */}
+                      <div className="space-y-2">
+                        <div className="w-full bg-gray-100 h-4 rounded-full overflow-hidden shadow-inner">
+                          <div 
+                            className={`h-full ${isCompleted ? 'bg-green-400' : goal.color.bar} rounded-full transition-all duration-1000 ease-out relative`}
+                            style={{ width: `${progress}%` }}
+                          >
+                            {/* Shine effect on progress bar */}
+                            <div className="absolute top-0 left-0 w-full h-full bg-white/20"></div>
+                          </div>
+                        </div>
+                        <div className="flex justify-between text-sm font-semibold">
+                          <span className="text-gray-700">{formatIDR(goal.currentAmount)}</span>
+                          <span className="text-gray-400 text-xs mt-0.5">Terkumpul</span>
+                        </div>
+                      </div>
+
+                      {/* Action Button */}
+                      {!isCompleted && (
+                        <button 
+                          onClick={() => setDepositModal({ isOpen: true, goalId: goal.id, amount: '' })}
+                          className={`w-full mt-2 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-transform active:scale-[0.98] ${goal.color.bg} ${goal.color.text} hover:opacity-80`}
+                        >
+                          <Coins size={16} /> Menabung Disini
+                        </button>
+                      )}
+                      {isCompleted && (
+                        <div className="w-full mt-2 py-3 rounded-xl font-bold text-sm text-center bg-green-100 text-green-600 border border-green-200">
+                          🎉 Yeay! Target Tercapai! 🎉
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Modal Buat Target Baru */}
+      {isAddGoalModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm transition-opacity">
+          <div className="bg-white rounded-[2rem] p-6 w-full max-w-md shadow-2xl relative animate-[fadeIn_0.2s_ease-out]">
+            <button 
+              onClick={() => setIsAddGoalModalOpen(false)}
+              className="absolute top-6 right-6 text-gray-400 hover:text-pink-500 bg-gray-50 hover:bg-pink-50 p-2 rounded-full transition-colors"
+            >
+              <X size={20} />
+            </button>
+            
+            <h2 className="text-2xl font-extrabold text-gray-800 mb-6 flex items-center gap-2">
+              <span className="bg-pink-100 text-pink-500 p-2 rounded-xl"><Target size={24}/></span>
+              Target Baru
+            </h2>
+            
+            <form onSubmit={handleAddGoal} className="space-y-5">
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Nama Target (Beli apa?)</label>
+                <input 
+                  type="text" 
+                  required
+                  placeholder="Contoh: Tiket Konser 🎫"
+                  className="w-full px-5 py-4 rounded-2xl bg-gray-50 border-2 border-gray-100 focus:border-pink-300 focus:ring-4 focus:ring-pink-100 outline-none transition-all text-gray-800 font-medium"
+                  value={newGoal.title}
+                  onChange={(e) => setNewGoal({...newGoal, title: e.target.value})}
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Target Nominal (Rp)</label>
+                <input 
+                  type="number" 
+                  required
+                  min="1000"
+                  placeholder="Contoh: 1500000"
+                  className="w-full px-5 py-4 rounded-2xl bg-gray-50 border-2 border-gray-100 focus:border-pink-300 focus:ring-4 focus:ring-pink-100 outline-none transition-all text-gray-800 font-bold"
+                  value={newGoal.targetAmount}
+                  onChange={(e) => setNewGoal({...newGoal, targetAmount: e.target.value})}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Pilih Warna Kartu</label>
+                <div className="flex gap-3">
+                  {colorOptions.map((color) => (
+                    <button
+                      key={color.id}
+                      type="button"
+                      onClick={() => setNewGoal({...newGoal, color: color})}
+                      className={`w-10 h-10 rounded-full ${color.bar} border-4 transition-transform ${newGoal.color.id === color.id ? 'border-gray-800 scale-110 shadow-md' : 'border-white hover:scale-105'}`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <button 
+                type="submit"
+                className="w-full bg-gradient-to-r from-pink-400 to-purple-500 text-white font-bold py-4 rounded-2xl shadow-lg shadow-pink-200 hover:shadow-xl hover:-translate-y-0.5 transition-all mt-4"
+              >
+                Buat Target Sekarang!
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Menabung (Tambah Saldo) */}
+      {depositModal.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm transition-opacity">
+          <div className="bg-white rounded-[2rem] p-6 w-full max-w-sm shadow-2xl relative animate-[fadeIn_0.2s_ease-out]">
+            <button 
+              onClick={() => setDepositModal({ isOpen: false, goalId: null, amount: '' })}
+              className="absolute top-6 right-6 text-gray-400 hover:text-purple-500 bg-gray-50 hover:bg-purple-50 p-2 rounded-full transition-colors"
+            >
+              <X size={20} />
+            </button>
+            
+            <h2 className="text-xl font-extrabold text-gray-800 mb-2 flex items-center gap-2">
+              <span className="bg-purple-100 text-purple-500 p-2 rounded-xl"><PiggyBank size={24}/></span>
+              Isi Celengan
+            </h2>
+            <p className="text-gray-500 text-sm font-medium mb-6">Ayo semangat nabungnya! Sedikit demi sedikit lama-lama jadi bukit ✨</p>
+            
+            <form onSubmit={handleDeposit} className="space-y-5">
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Nominal Tabungan (Rp)</label>
+                <input 
+                  type="number" 
+                  required
+                  min="500"
+                  placeholder="Masukan nominal..."
+                  className="w-full px-5 py-4 rounded-2xl bg-gray-50 border-2 border-gray-100 focus:border-purple-300 focus:ring-4 focus:ring-purple-100 outline-none transition-all text-gray-800 font-bold text-lg"
+                  value={depositModal.amount}
+                  onChange={(e) => setDepositModal({...depositModal, amount: e.target.value})}
+                  autoFocus
+                />
+              </div>
+
+              {/* Quick Add Buttons */}
+              <div className="grid grid-cols-3 gap-2">
+                 {[10000, 50000, 100000].map((quickAmount) => (
+                    <button
+                      key={quickAmount}
+                      type="button"
+                      onClick={() => setDepositModal({...depositModal, amount: quickAmount.toString()})}
+                      className="bg-purple-50 text-purple-600 font-bold text-xs py-2 rounded-xl hover:bg-purple-100 transition-colors"
+                    >
+                      +{quickAmount / 1000}k
+                    </button>
+                 ))}
+              </div>
+
+              <button 
+                type="submit"
+                className="w-full bg-gradient-to-r from-purple-400 to-blue-500 text-white font-bold py-4 rounded-2xl shadow-lg shadow-purple-200 hover:shadow-xl hover:-translate-y-0.5 transition-all mt-4"
+              >
+                Simpan Uang!
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <style dangerouslySetInnerHTML={{__html: `
+        @keyframes fadeIn {
+          from { opacity: 0; transform: scale(0.95) translateY(10px); }
+          to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+      `}} />
+    </div>
+  );
+}
